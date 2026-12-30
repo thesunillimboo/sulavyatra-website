@@ -2,7 +2,7 @@
 /**
  * Plugin Name: Sulav Yatra Editorial Profiles
  * Description: Public bylines independent of WordPress login accounts.
- * Version: 1.0.0
+ * Version: 1.1.0
  */
 if (!defined('ABSPATH')) { exit; }
 
@@ -27,6 +27,37 @@ add_action('init', function () {
     ]);
 });
 
+// Public profiles are served by Astro, not by WordPress's non-public post type.
+function sy_editorial_frontend_url($profile) {
+    if (!$profile || $profile->post_type !== 'sy_editorial_profile'
+        || $profile->post_status !== 'publish' || !empty($profile->post_password)
+        || !preg_match('/^[a-z0-9][a-z0-9-]*$/D', $profile->post_name)
+        || !trim($profile->post_title)) {
+        return '';
+    }
+    return 'https://sulavyatra.com/contributors/' . $profile->post_name . '/';
+}
+
+function sy_editorial_profile_link_box($profile) {
+    $url = sy_editorial_frontend_url($profile);
+    if (!$url) {
+        echo '<p>Publish a public editorial profile to get its permanent website URL.</p>';
+        return;
+    }
+
+    printf('<p><strong>Permalink:</strong><br><a href="%1$s" target="_blank" rel="noopener noreferrer" style="overflow-wrap:anywhere">%2$s</a></p>',
+        esc_url($url), esc_html($url));
+    echo '<p class="description">The link becomes available on Sulav Yatra after the next successful frontend rebuild. No published article is required.</p>';
+}
+
+add_filter('post_row_actions', function ($actions, $profile) {
+    $url = sy_editorial_frontend_url($profile);
+    if ($url) {
+        $actions['sy_view_public_profile'] = sprintf('<a href="%s" target="_blank" rel="noopener noreferrer">View public profile</a>', esc_url($url));
+    }
+    return $actions;
+}, 10, 2);
+
 function sy_editorial_fields() {
     return [
         'author_role' => 'Editorial role',
@@ -40,6 +71,8 @@ function sy_editorial_fields() {
 }
 
 add_action('add_meta_boxes', function () {
+    add_meta_box('sy_editorial_profile_link', 'Public profile URL', 'sy_editorial_profile_link_box', 'sy_editorial_profile', 'side', 'high');
+
     add_meta_box('sy_editorial_details', 'Public profile details', function ($profile) {
         wp_nonce_field('sy_editorial_save_details', 'sy_editorial_details_nonce');
         echo '<p>Only add information approved for public publication. Use the title for the real name, excerpt for the short bio, content for the full bio and featured image for the portrait.</p>';

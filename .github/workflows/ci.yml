@@ -18,6 +18,7 @@ jobs:
       - run: npm ci --no-audit --no-fund
       - run: npm run test:smoke
       - run: php -l wordpress/mu-plugins/sulav-yatra-editorial.php
+      - run: php tests/editorial-permalink.php
       - name: Test Nginx routing
         run: |
           docker run -d --rm --name sulav-nginx -p 127.0.0.1:8080:80 -v "$PWD/dist:/usr/share/nginx/html:ro" -v "$PWD/nginx.conf:/etc/nginx/conf.d/default.conf:ro" nginx:alpine
