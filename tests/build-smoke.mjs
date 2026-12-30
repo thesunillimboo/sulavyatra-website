@@ -17,6 +17,7 @@ function post(id, slug, profile, categories = [4], date = '2026-01-01T00:00:00Z'
     title: { rendered: slug }, excerpt: { rendered: '<p>Example excerpt.</p>' }, content: { rendered: '<h2>Example section</h2><p>Example content.</p>' },
     categories, featured_media: 0, editorial_profile: profile, _embedded: { author: [author], 'wp:term': [categories.map(id => cats.find(cat => cat.id === id))] } };
 }
+const newContributor = { id: 10, slug: 'fixture-new-contributor', name: 'Fixture New Contributor', description: 'Profile without articles.', acf: { author_role: 'Contributor' } };
 let enabled = true;
 let inventoryRequests = 0;
 const server = createServer((req, res) => {
@@ -25,7 +26,7 @@ const server = createServer((req, res) => {
   const route = url.pathname;
   if (route.endsWith('/editorial-profiles')) {
     if (!enabled) { res.writeHead(404); return res.end('{}'); }
-    body = [guest];
+    body = [guest, newContributor];
   } else if (route.endsWith('/authors')) body = [author];
   else if (route.includes('/seo/category/')) {
     const cat = cats.find(x => x.slug === route.split('/').pop());
@@ -66,6 +67,11 @@ try {
   const contributor = await html('contributors/fixture-contributor');
   assert.match(contributor, /fixture-guest-article/);
   assert.doesNotMatch(contributor, /fixture-staff-article/);
+  const newProfile = await html('contributors/fixture-new-contributor');
+  assert.match(newProfile, /Fixture New Contributor/);
+  assert.match(newProfile, /No published articles found for this author yet/);
+  assert.match(newProfile, /canonical" href="https:\/\/sulavyatra\.com\/contributors\/fixture-new-contributor\//);
+  assert.doesNotMatch(newProfile, /fixture-guest-article|fixture-staff-article/);
   const staff = await html('author/fixture-editor');
   assert.match(staff, /fixture-staff-article/);
   assert.doesNotMatch(staff, /fixture-guest-article|private@example\.invalid/);
@@ -79,6 +85,7 @@ try {
   assert.match(notFound, /action="\/search\/"/);
   const sitemap = await readFile('dist/sitemap-0.xml', 'utf8');
   assert.match(sitemap, /contributors\/fixture-contributor\//);
+  assert.match(sitemap, /contributors\/fixture-new-contributor\//);
   assert.doesNotMatch(sitemap, /\/search\/|\/category\/uncategorized\//);
   assert.match(await html('category/places-to-visit-in-nepal'), /canonical" href="https:\/\/sulavyatra\.com\/category\/places-to-visit-in-nepal\//);
   const home = await readFile('dist/index.html', 'utf8');
@@ -113,6 +120,7 @@ try {
   assert.match(legacy, /Fixture Editor/);
   assert.doesNotMatch(legacy, /Fixture Contributor/);
   await assert.rejects(access('dist/contributors/fixture-contributor/index.html'));
+  await assert.rejects(access('dist/contributors/fixture-new-contributor/index.html'));
   assert.match(await html('author/fixture-editor'), /fixture-guest-article/);
   console.log('Legacy CMS compatibility: passed.');
   assert.equal(inventoryRequests, 2, 'One complete post inventory request per build');
