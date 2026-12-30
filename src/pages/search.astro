@@ -20,7 +20,7 @@ import { WORDPRESS_URL } from "../lib/config";
             travel information from Sulav Yatra.
           </p>
 
-          <form method="GET" action="/search" class="search-form">
+          <form method="GET" action="/search/" class="search-form">
             <input
               type="text"
               name="q"
@@ -35,11 +35,11 @@ import { WORDPRESS_URL } from "../lib/config";
 
           <div class="popular-searches" aria-label="Popular searches">
             <span>Popular:</span>
-            <a href="/search?q=Pokhara">Pokhara</a>
-            <a href="/search?q=Chitwan">Chitwan</a>
-            <a href="/search?q=Mustang">Mustang</a>
-            <a href="/search?q=Festivals">Festivals</a>
-            <a href="/search?q=Travel%20Essentials">Travel Essentials</a>
+            <a href="/search/?q=Pokhara">Pokhara</a>
+            <a href="/search/?q=Chitwan">Chitwan</a>
+            <a href="/search/?q=Mustang">Mustang</a>
+            <a href="/search/?q=Festivals">Festivals</a>
+            <a href="/search/?q=Travel%20Essentials">Travel Essentials</a>
           </div>
         </div>
       </Container>
@@ -71,15 +71,15 @@ import { WORDPRESS_URL } from "../lib/config";
             </div>
 
             <div class="destination-suggestions" aria-label="Suggested destinations">
-              <a href="/search?q=Pokhara">
+              <a href="/search/?q=Pokhara">
                 <img src="/images/homepage/featured-destinations/Pokhara.avif" alt="Pokhara" loading="lazy" />
                 <span>Pokhara</span>
               </a>
-              <a href="/search?q=Chitwan">
+              <a href="/search/?q=Chitwan">
                 <img src="/images/homepage/featured-destinations/chitwan.avif" alt="Chitwan" loading="lazy" />
                 <span>Chitwan</span>
               </a>
-              <a href="/search?q=Mustang">
+              <a href="/search/?q=Mustang">
                 <img src="/images/homepage/featured-destinations/mustang.avif" alt="Mustang" loading="lazy" />
                 <span>Mustang</span>
               </a>

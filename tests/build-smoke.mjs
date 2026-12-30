@@ -72,12 +72,20 @@ try {
   const search = await html('search');
   assert.match(search, /noindex, follow/);
   assert.doesNotMatch(search, /\.innerHTML\s*=/);
-  assert.match(await readFile('dist/404.html', 'utf8'), /noindex, follow/);
+  assert.match(search, /action="\/search\/"/);
+  assert.doesNotMatch(search, /href="\/search\?/);
+  const notFound = await readFile('dist/404.html', 'utf8');
+  assert.match(notFound, /noindex, follow/);
+  assert.match(notFound, /action="\/search\/"/);
   const sitemap = await readFile('dist/sitemap-0.xml', 'utf8');
   assert.match(sitemap, /contributors\/fixture-contributor\//);
   assert.doesNotMatch(sitemap, /\/search\/|\/category\/uncategorized\//);
   assert.match(await html('category/places-to-visit-in-nepal'), /canonical" href="https:\/\/sulavyatra\.com\/category\/places-to-visit-in-nepal\//);
   const home = await readFile('dist/index.html', 'utf8');
+  assert.match(home, /action="\/search\/"/);
+  for (const page of [home, search, notFound]) {
+    assert.doesNotMatch(page, /(?:href|action)="\/search(?:"|\?)/);
+  }
   const latest = home.match(/<section[^>]*id="latest-articles"[^>]*>.*?<\/section>/s)?.[0] || '';
   const travelogue = home.match(/<section[^>]*id="travelogue"[^>]*>.*?<\/section>/s)?.[0] || '';
   assert.match(latest, /href="\/fixture-guest-article/);
