@@ -35,11 +35,11 @@ const guideCountText = `${posts.length} ${posts.length === 1 ? 'guide' : 'guides
 const fallbackSeoTitle = `${category.name} in Nepal`;
 const fallbackSeoDescription = `Explore ${category.name.toLowerCase()} in Nepal with practical travel guides, local insights, and helpful ideas from Sulav Yatra.`;
 
-const seoTitle = category.seo?.seo_title || fallbackSeoTitle;
-const seoDescription = category.seo?.seo_description || fallbackSeoDescription;
+const seoTitle = stripHtml(category.seo?.seo_title || "") || fallbackSeoTitle;
+const seoDescription = stripHtml(category.seo?.seo_description || "") || fallbackSeoDescription;
 const canonical = category.seo?.canonical_url || `https://sulavyatra.com/category/${slug}`;
-const ogTitle = category.seo?.facebook_title || `${seoTitle} | Sulav Yatra`;
-const ogDescription = category.seo?.facebook_description || seoDescription;
+const ogTitle = stripHtml(category.seo?.facebook_title || "") || undefined;
+const ogDescription = stripHtml(category.seo?.facebook_description || "") || seoDescription;
 const ogImage = category.seo?.facebook_image || undefined;
 ---
 
@@ -50,6 +50,10 @@ const ogImage = category.seo?.facebook_image || undefined;
   ogTitle={ogTitle}
   ogDescription={ogDescription}
   ogImage={ogImage}
+  twitterTitle={stripHtml(category.seo?.twitter_title || "") || undefined}
+  twitterDescription={stripHtml(category.seo?.twitter_description || "") || undefined}
+  twitterImage={category.seo?.twitter_image || undefined}
+  robots={slug === "uncategorized" ? "noindex, follow" : undefined}
 >
   <section class="hero">
     <span class="eyebrow">Travel Category · {guideCountText}</span>

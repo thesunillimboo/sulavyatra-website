@@ -4,13 +4,14 @@ import Container from "../components/common/Container.astro";
 import {
   getAllPosts,
   getFeaturedImage,
-  getPostBySlug,
   getPrimaryCategory,
   getRelatedPosts,
   stripHtml,
   truncateText,
 } from "../lib/wordpress";
 import { WORDPRESS_URL } from "../lib/config";
+import { editorialProfile } from "../lib/editorial";
+import { canonicalFor, safeJsonLd } from "../lib/seo";
 
 export async function getStaticPaths() {
   const posts = await getAllPosts();
@@ -19,20 +20,11 @@ export async function getStaticPaths() {
     params: {
       slug: post.slug,
     },
+    props: { post },
   }));
 }
 
-const { slug } = Astro.params;
-
-if (!slug) {
-  return Astro.redirect("/");
-}
-
-const post = await getPostBySlug(slug);
-
-if (!post) {
-  return Astro.redirect("/");
-}
+const { post } = Astro.props;
 
 type RankMathSeo = {
   found?: boolean;
@@ -74,30 +66,20 @@ const description = stripHtml(post.excerpt?.rendered ?? "");
 const seoTitle = stripHtml(rankMathSeo.seo_title || "") || title;
 const seoDescription = stripHtml(rankMathSeo.seo_description || "") || description;
 const category = getPrimaryCategory(post);
-const categoryUrlMap: Record<string, string> = {
-  "Places To Go": "/places-to-visit-in-nepal",
-  "Places To Visit In Nepal": "/places-to-visit-in-nepal",
-  "Things To Do": "/things-to-do-in-nepal",
-  "Things To Do In Nepal": "/things-to-do-in-nepal",
-  "Travel Essentials": "/nepal-travel-essentials",
-  "Nepal Travel Essentials": "/nepal-travel-essentials",
-};
-
-const categoryUrl = categoryUrlMap[category] ?? "/articles";
 const categorySlug = post._embedded?.["wp:term"]?.[0]?.[0]?.slug ?? "";
+const categoryUrl = categorySlug ? `/category/${categorySlug}/` : "/articles/";
 const featuredImage = getFeaturedImage(post);
+const guest = editorialProfile(post);
 const author = post._embedded?.author?.[0];
-const authorName = author?.name || "Sulav Yatra";
+const authorName = guest?.name || author?.name || "Sulav Yatra";
 const authorBio =
-  stripHtml(author?.description || "") ||
-  "Sulav Yatra is a Nepal travel platform focused on practical guides, local stories, cultural insights and reliable travel information.";
-const authorAvatar =
-  author?.avatar_urls?.["96"]?.replace(
-    "https://sulavyatra.com",
-    WORDPRESS_URL
-  ) || "";
-const authorSlug = author?.slug || "sulav-yatra";
-const authorUrl = `/author/${authorSlug}`;
+  stripHtml(guest ? (guest.acf?.rich_author_bio || guest.description || "") : (author?.description || "")) ||
+  (guest ? `Editorial contributor to Sulav Yatra.` : "Sulav Yatra is a Nepal travel platform focused on practical guides, local stories, cultural insights and reliable travel information.");
+const authorAvatar = (guest ? guest.avatar : author?.avatar_urls?.["96"])?.replace(
+  "https://sulavyatra.com/wp-content/", `${WORDPRESS_URL}/wp-content/`
+) || "";
+const authorSlug = guest?.slug || author?.slug || "sulav-yatra";
+const authorUrl = guest ? `/contributors/${authorSlug}/` : `/author/${authorSlug}/`;
 const authorInitials = authorName
   .split(" ")
   .map((part) => part[0])
@@ -116,7 +98,7 @@ const relatedPosts = categorySlug
   : [];
 
 const canonicalUrl =
-  stripHtml(rankMathSeo.canonical_url || "") || `https://sulavyatra.com/${post.slug}`;
+  canonicalFor(`/${post.slug}`, stripHtml(rankMathSeo.canonical_url || ""));
 const imageUrl = featuredImage || "https://sulavyatra.com/images/branding/sulav-yatra-social-share.webp";
 const socialImage =
   stripHtml(rankMathSeo.facebook_image || rankMathSeo.twitter_image || "") || imageUrl;
@@ -213,8 +195,8 @@ const articleContent = post.content.rendered.replace(
   type="article"
   canonical={canonicalUrl}
 >
-  <script type="application/ld+json" set:html={JSON.stringify(articleSchema)} />
-  <script type="application/ld+json" set:html={JSON.stringify(breadcrumbSchema)} />
+  <script type="application/ld+json" set:html={safeJsonLd(articleSchema)} />
+  <script type="application/ld+json" set:html={safeJsonLd(breadcrumbSchema)} />
   <article class="article-page">
     <div class="mobile-reading-progress" aria-hidden="true">
       <span data-mobile-reading-progress-bar></span>
@@ -229,18 +211,18 @@ const articleContent = post.content.rendered.replace(
             <span>›</span>
             <span>{title}</span>
           </nav>
-          <a class="article-category" href={`/search?q=${encodeURIComponent(category)}`}>
+          <a class="article-category" href={categoryUrl}>
             {category}
           </a>
 
-          <h1 set:html={post.title.rendered} />
+          <h1>{title}</h1>
 
           {description && <p class="article-excerpt">{description}</p>}
 
           <div class="article-meta" aria-label="Article information">
             <span>{publishedDate}</span>
             <span>{readingTime} min read</span>
-            <span>{authorName}</span>
+            <a href={authorUrl}>{authorName}</a>
           </div>
         </div>
       </Container>

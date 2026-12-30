@@ -16,16 +16,30 @@ export async function getLatestPosts(limit = 4): Promise<WordPressPost[]> {
   return response.json();
 }
 
-export async function getAllPosts(limit = 100): Promise<WordPressPost[]> {
-  const response = await fetch(
-    `${WORDPRESS_API}/posts?per_page=${limit}&orderby=date&order=desc&_embed`,
-  );
+let inventory: Promise<WordPressPost[]> | undefined;
 
-  if (!response.ok) {
-    throw new Error("Failed to fetch all WordPress posts");
+async function fetchPostInventory(limit?: number): Promise<WordPressPost[]> {
+  const posts: WordPressPost[] = [];
+  const perPage = Math.min(limit ?? 100, 100);
+  if (perPage <= 0) return posts;
+  for (let page = 1; ; page++) {
+    const response = await fetch(
+      `${WORDPRESS_API}/posts?per_page=${perPage}&page=${page}&orderby=date&order=desc&_embed`,
+    );
+    if (!response.ok) throw new Error(`Failed to fetch WordPress posts page ${page}`);
+    const batch: WordPressPost[] = await response.json();
+    posts.push(...batch);
+    if (limit !== undefined && posts.length >= limit) return posts.slice(0, limit);
+    const totalPages = Number(response.headers.get("X-WP-TotalPages") || 0);
+    if (batch.length < perPage || (totalPages && page >= totalPages)) return posts;
+    if (!totalPages) throw new Error("WordPress pagination header is missing");
   }
+}
 
-  return response.json();
+export function getAllPosts(limit?: number): Promise<WordPressPost[]> {
+  if (limit !== undefined) return fetchPostInventory(limit);
+  if (import.meta.env.DEV) return fetchPostInventory();
+  return inventory ??= fetchPostInventory();
 }
 
 export async function getPostBySlug(

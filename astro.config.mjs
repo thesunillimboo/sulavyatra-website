@@ -4,7 +4,7 @@ import sitemap from "@astrojs/sitemap";
 
 export default defineConfig({
   site: "https://sulavyatra.com",
-  integrations: [sitemap()],
+  integrations: [sitemap({ filter: (page) => !["/search", "/404", "/category/uncategorized"].includes(new URL(page).pathname.replace(/\/$/, "")) })],
   devToolbar: {
     enabled: false,
   },
