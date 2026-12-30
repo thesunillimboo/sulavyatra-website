@@ -5,6 +5,7 @@ import { WORDPRESS_URL } from "../lib/config";
 ---
 
 <MainLayout
+  robots="noindex, follow"
   title="Search Nepal Travel Guides"
   description="Search Sulav Yatra for Nepal travel guides, destinations, things to do, festivals, culture and practical travel information."
 >
@@ -64,9 +65,9 @@ import { WORDPRESS_URL } from "../lib/config";
             </p>
 
             <div class="empty-grid">
-              <a href="/places-to-visit-in-nepal">Places To Go</a>
-              <a href="/things-to-do-in-nepal">Things To Do</a>
-              <a href="/nepal-travel-essentials">Travel Essentials</a>
+              <a href="/category/places-to-visit-in-nepal/">Places To Go</a>
+              <a href="/category/things-to-do-in-nepal/">Things To Do</a>
+              <a href="/category/nepal-travel-essentials/">Travel Essentials</a>
             </div>
 
             <div class="destination-suggestions" aria-label="Suggested destinations">
@@ -347,7 +348,7 @@ import { WORDPRESS_URL } from "../lib/config";
     gap: 1.5rem;
   }
 
-  .search-card {
+  .results-grid :global(.search-card){
     overflow: hidden;
     border: 1px solid rgba(148, 163, 184, 0.22);
     border-radius: 24px;
@@ -356,23 +357,23 @@ import { WORDPRESS_URL } from "../lib/config";
     transition: transform 0.2s ease, box-shadow 0.2s ease;
   }
 
-  .search-card:hover {
+  .results-grid :global(.search-card:hover){
     transform: translateY(-6px);
     box-shadow: 0 26px 70px rgba(15, 23, 42, 0.11);
   }
 
-  .search-card img {
+  .results-grid :global(.search-card img){
     width: 100%;
     aspect-ratio: 16 / 10;
     object-fit: cover;
     display: block;
   }
 
-  .search-card-content {
+  .results-grid :global(.search-card-content){
     padding: 1.35rem;
   }
 
-  .search-category {
+  .results-grid :global(.search-category){
     display: inline-block;
     margin-bottom: 0.65rem;
     color: var(--color-secondary);
@@ -380,26 +381,26 @@ import { WORDPRESS_URL } from "../lib/config";
     font-weight: 800;
   }
 
-  .search-card h2 {
+  .results-grid :global(.search-card h2){
     margin-bottom: 0.75rem;
     color: #102033;
     font-size: 1.15rem;
     line-height: 1.35;
   }
 
-  .search-card p {
+  .results-grid :global(.search-card p){
     margin-bottom: 1.1rem;
     color: var(--color-text-light);
     font-size: 0.95rem;
     line-height: 1.65;
   }
 
-  .read-more {
+  .results-grid :global(.read-more){
     color: var(--color-primary);
     font-weight: 800;
   }
 
-  .no-results {
+  .results-grid :global(.no-results){
     grid-column: 1 / -1;
     padding: 2rem;
     border: 1px solid rgba(148, 163, 184, 0.24);
@@ -408,18 +409,18 @@ import { WORDPRESS_URL } from "../lib/config";
     text-align: center;
   }
 
-  .no-results strong,
-  .no-results span {
+  .results-grid :global(.no-results strong),
+  .results-grid :global(.no-results span){
     display: block;
   }
 
-  .no-results strong {
+  .results-grid :global(.no-results strong){
     margin-bottom: 0.5rem;
     color: #102033;
     font-size: 1.1rem;
   }
 
-  .no-results span {
+  .results-grid :global(.no-results span){
     color: var(--color-text-light);
   }
 
@@ -453,7 +454,7 @@ import { WORDPRESS_URL } from "../lib/config";
   const emptyState = document.querySelector('[data-empty-state]');
 
   const params = new URLSearchParams(window.location.search);
-  const query = params.get('q') || '';
+  const query = (params.get('q') || '').trim().slice(0, 200);
 
   function stripHtml(html) {
     return html
@@ -485,7 +486,17 @@ import { WORDPRESS_URL } from "../lib/config";
   }
 
   function getAstroUrl(post) {
-    return `/${post.slug}`;
+    const slug = String(post.slug || '');
+    return slug && slug !== '.' && slug !== '..' ? `/${encodeURIComponent(slug)}/` : '/articles/';
+  }
+
+  function safeImageUrl(value) {
+    try {
+      const url = new URL(value);
+      return ['http:', 'https:'].includes(url.protocol) ? url.href : '';
+    } catch {
+      return '';
+    }
   }
 
   function getPrimaryCategory(post) {
@@ -495,34 +506,45 @@ import { WORDPRESS_URL } from "../lib/config";
     return primary?.name || 'Search Result';
   }
 
+  function element(tag, className, text) {
+    const node = document.createElement(tag);
+    if (className) node.className = className;
+    if (text != null) node.textContent = text;
+    return node;
+  }
+
+  function link(url, text, className) {
+    const node = element('a', className, text);
+    node.href = url;
+    return node;
+  }
+
   function renderCard(post) {
-    const title = stripHtml(post.title.rendered);
-    const excerpt = truncateText(stripHtml(post.excerpt.rendered), 120);
-    const image = getFeaturedImage(post);
+    const title = stripHtml(post.title?.rendered || '');
+    const excerpt = truncateText(stripHtml(post.excerpt?.rendered || ''), 120);
+    const image = safeImageUrl(getFeaturedImage(post));
     const url = getAstroUrl(post);
-    const category = getPrimaryCategory(post);
-
-    return `
-      <article class="search-card">
-        ${
-          image
-            ? `<a href="${url}"><img src="${image}" alt="${title}" loading="lazy" /></a>`
-            : ''
-        }
-
-        <div class="search-card-content">
-          <span class="search-category">${category}</span>
-
-          <h2>
-            <a href="${url}">${title}</a>
-          </h2>
-
-          <p>${excerpt}</p>
-
-          <a href="${url}" class="read-more">Read More →</a>
-        </div>
-      </article>
-    `;
+    const article = element('article', 'search-card');
+    if (image) {
+      const imageLink = link(url);
+      const img = element('img');
+      img.src = image;
+      img.alt = title;
+      img.loading = 'lazy';
+      imageLink.append(img);
+      article.append(imageLink);
+    }
+    const content = element('div', 'search-card-content');
+    const heading = element('h2');
+    heading.append(link(url, title));
+    content.append(
+      element('span', 'search-category', getPrimaryCategory(post)),
+      heading,
+      element('p', '', excerpt),
+      link(url, 'Read More →', 'read-more')
+    );
+    article.append(content);
+    return article;
   }
 
   async function runSearch() {
@@ -552,14 +574,25 @@ import { WORDPRESS_URL } from "../lib/config";
 
       const posts = await response.json();
 
+      if (!Array.isArray(posts)) throw new Error('Invalid search response');
       if (count) {
-        count.innerHTML = `${posts.length} result(s) found for <strong>"${query}"</strong>`;
+        count.replaceChildren(
+          document.createTextNode(`${posts.length} result(s) found for `),
+          element('strong', '', `"${query}"`)
+        );
       }
 
       if (grid) {
-        grid.innerHTML = posts.length
-          ? posts.map(renderCard).join('')
-          : `<div class="no-results"><strong>No results found for "${query}".</strong><span>Try Pokhara, Chitwan, Mustang, festivals or travel essentials.</span></div>`;
+        if (posts.length) {
+          grid.replaceChildren(...posts.map(renderCard));
+        } else {
+          const empty = element('div', 'no-results');
+          empty.append(
+            element('strong', '', `No results found for "${query}".`),
+            element('span', '', 'Try Pokhara, Chitwan, Mustang, festivals or travel essentials.')
+          );
+          grid.replaceChildren(empty);
+        }
       }
     } catch (error) {
       console.error(error);

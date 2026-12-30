@@ -1,43 +1,28 @@
-# Astro Starter Kit: Minimal
+# Sulav Yatra
+
+Independent Nepal travel guides, cultural stories and practical travel information. The public website is built with Astro and a headless WordPress CMS.
+
+## Start here
+- [AGENTS.md](AGENTS.md): agent instructions and file map
+- [PROGRESS.md](PROGRESS.md): current state and next actions
+- [Architecture](docs/ARCHITECTURE.md) · [Publishing](docs/PUBLISHING.md) · [API contracts](docs/API-CONTRACTS.md) · [Deployment](docs/DEPLOYMENT.md)
+
+## Local development
+Requires Node 22.12+ and npm. From the project root:
 
 ```sh
-npm create astro@latest -- --template minimal
+npm ci
+cp .env.example .env
+# Set your own public Supabase values in .env.
+npm run dev
 ```
 
-> 🧑‍🚀 **Seasoned astronaut?** Delete this file. Have fun!
+Open the local URL printed by Astro. The standard CMS URL is public and configurable; local edits do not publish to it.
 
-## 🚀 Project Structure
-
-Inside of your Astro project, you'll see the following folders and files:
-
-```text
-/
-├── public/
-├── src/
-│   └── pages/
-│       └── index.astro
-└── package.json
+```sh
+npm run test:smoke  # synthetic CMS, no production credentials
+npm run build       # builds against the configured CMS
+npm run preview     # local preview only
 ```
 
-Astro looks for `.astro` or `.md` files in the `src/pages/` directory. Each page is exposed as a route based on its file name.
-
-There's nothing special about `src/components/`, but that's where we like to put any Astro/React/Vue/Svelte/Preact components.
-
-Any static assets, like images, can be placed in the `public/` directory.
-
-## 🧞 Commands
-
-All commands are run from the root of the project, from a terminal:
-
-| Command                   | Action                                           |
-| :------------------------ | :----------------------------------------------- |
-| `npm install`             | Installs dependencies                            |
-| `npm run dev`             | Starts local dev server at `localhost:4321`      |
-| `npm run build`           | Build your production site to `./dist/`          |
-| `npm run preview`         | Preview your build locally, before deploying     |
-| `npm run astro ...`       | Run CLI commands like `astro add`, `astro check` |
-| `npm run astro -- --help` | Get help using the Astro CLI                     |
-
-## 👀 Want to learn more?
-
-Feel free to check [our documentation](https://docs.astro.build) or jump into our [Discord server](https://astro.build/chat).
+Production uses the committed Dockerfile, static files and Nginx, exposed on port 80. See deployment notes before changing infrastructure. The editorial MU plugin is tracked here but is deployed separately to WordPress.

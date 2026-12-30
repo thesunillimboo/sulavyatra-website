@@ -6,6 +6,9 @@ import "../styles/layout.css";
 import Header from "../components/layout/Header.astro";
 import Footer from "../components/layout/Footer.astro";
 
+import { SITE } from "../config/site";
+import { canonicalFor } from "../lib/seo";
+
 interface Props {
   title?: string;
   description?: string;
@@ -18,9 +21,10 @@ interface Props {
   twitterImage?: string;
   type?: "website" | "article";
   canonical?: string;
+  robots?: string;
 }
 
-const siteUrl = "https://sulavyatra.com";
+const siteUrl = SITE.url;
 const defaultTitle = "Sulav Yatra";
 const defaultDescription =
   "Discover Nepal through trusted travel guides, destinations, culture, festivals and practical travel information.";
@@ -38,10 +42,11 @@ const {
   twitterImage,
   type = "website",
   canonical,
+  robots,
 } = Astro.props;
 
-const pageTitle = title === defaultTitle ? title : `${title} | Sulav Yatra`;
-const canonicalUrl = canonical ?? new URL(Astro.url.pathname, siteUrl).toString();
+const pageTitle = title.endsWith(defaultTitle) ? title : `${title} | Sulav Yatra`;
+const canonicalUrl = canonicalFor(Astro.url.pathname, canonical);
 
 const resolvedImage = ogImage || image;
 const resolvedTwitterImage = twitterImage || resolvedImage;
@@ -68,6 +73,7 @@ const metaTwitterDescription = twitterDescription || metaOgDescription;
 
     <title>{pageTitle}</title>
     <meta name="description" content={description} />
+    {robots && <meta name="robots" content={robots} />}
     <link rel="canonical" href={canonicalUrl} />
 
     <!-- Open Graph -->

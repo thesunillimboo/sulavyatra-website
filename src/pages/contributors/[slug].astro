@@ -1,0 +1,18 @@
+---
+import AuthorProfile from '../../components/editorial/AuthorProfile.astro';
+import { getEditorialProfiles, editorialProfile } from '../../lib/editorial';
+import { getAllPosts } from '../../lib/wordpress';
+
+export async function getStaticPaths() {
+  const [authors, posts] = await Promise.all([getEditorialProfiles(), getAllPosts()]);
+  return authors.map(author => ({
+    params: { slug: author.slug },
+    props: {
+      author,
+      posts: posts.filter(post => editorialProfile(post)?.id === author.id),
+      profilePath: `/contributors/${author.slug}`,
+    },
+  }));
+}
+---
+<AuthorProfile {...Astro.props} />
