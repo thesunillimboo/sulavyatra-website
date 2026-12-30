@@ -10,58 +10,16 @@ import {
   truncateText,
 } from "../../lib/wordpress";
 
-interface ArticlePreview {
-  title: string;
-  category: string;
-  href: string;
-  excerpt?: string;
-  image?: string;
-}
-
-const fallbackArticles: ArticlePreview[] = [
-  {
-    title: "10 Places To Visit In Jhapa, Nepal",
-    category: "Places To Go",
-    href: "#",
-  },
-  {
-    title: "Sakela, Ubhauli & Udhauli: The Living Rhythm of Kirat Rai Culture",
-    category: "Culture & Festivals",
-    href: "#",
-  },
-  {
-    title: "Pokhara Travel Guide For First-Time Visitors",
-    category: "Places To Go",
-    href: "#",
-  },
-  {
-    title: "Best Time To Visit Nepal",
-    category: "Travel Essentials",
-    href: "#",
-  },
-];
-
-let articles: ArticlePreview[] = fallbackArticles;
-
-try {
-  const posts = await getLatestPosts(4);
-
-  articles = posts.map((post) => ({
-    title: stripHtml(post.title.rendered),
-    category: getPrimaryCategory(post),
-    excerpt: truncateText(
-      stripHtml(post.excerpt.rendered),
-      140
-    ),
-    image: getFeaturedImage(post),
-    href: `/${post.slug}`,
-  }));
-} catch (error) {
-  console.error("Using fallback articles:", error);
-}
+const articles = (await getLatestPosts(4)).map((post) => ({
+  title: stripHtml(post.title.rendered),
+  category: stripHtml(getPrimaryCategory(post)),
+  excerpt: truncateText(stripHtml(post.excerpt.rendered), 140),
+  image: getFeaturedImage(post),
+  href: `/${post.slug}`,
+}));
 ---
 
-<section class="section whats-new">
+<section id="latest-articles" class="section whats-new">
   <Container>
     <div class="section-header">
       <span class="eyebrow">Latest from Sulav Yatra</span>

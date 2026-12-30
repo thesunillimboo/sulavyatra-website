@@ -1,26 +1,18 @@
 # Project progress
 
-Last updated: 2026-12-30. This file describes the proposed foundation branch, not a claim that it is deployed.
+Last updated: 2026-12-30.
 
-## Existing production baseline (reported by Sunil)
-- Astro frontend deployed through Coolify using Dockerfile and Nginx; headless WordPress supplies articles/categories/Rank Math SEO and ACF headings.
-- DNS Search Console verification, public robots.txt and sitemap; WordPress pages configured noindex. Supabase newsletter insert worked after build-time environment configuration.
-- Legacy author profiles at /author/:slug. Existing CMS plugins are not versioned in this repository; the current live PHP and database configuration still need a separate export/review.
+## Production baseline
+- Astro static frontend deployed through Coolify using Dockerfile and Nginx; headless WordPress supplies articles/categories/Rank Math SEO and ACF headings. DNS Search Console verification, public robots.txt and sitemap; CMS pages configured noindex. Supabase newsletter insert previously verified; Zoho is separate.
+- Foundation PR #1 merged. Local smoke tests passed on Sunil's Mac. Editorial MU plugin installed on the live CMS; PHP lint and API health checks passed. Sunil confirmed a published article uses its independent contributor profile in place of the operational WordPress author. Existing author routes remain compatible. No CMS access is required for the contributor.
+- Live frontend check: the Langtang Valley travelogue is first in both the homepage What's New and /articles/; the Gupha Pokhari travelogue appears in both lists too. No category-based exclusion was observed.
 
-## Foundation update
-- Agent instructions, project status, architecture, publishing, API and deployment docs.
-- Separate editorial identities and /contributors/:slug profile pages; legacy authors and attribution stay compatible when the new CMS plugin is absent.
-- Search DOM injection fixes, corrected old category/partner links, canonical/title cleanup, search/uncategorized sitemap filtering, real Nginx 404/redirect rules.
-- Deterministic npm install, build-time public environment variables, Docker ignore and offline smoke suite/CI.
-- Newsletter behavior unchanged; do not modify the database in this release.
+## Travelogue discovery (pending review and deployment)
+- Add Travelogue to desktop/mobile menus, hero quick links, Explore Nepal, footer, and a dedicated homepage section that draws the newest three matching posts from WordPress. Reuse /category/travelogue/ (no URL change); use story/stories on this archive.
+- Latest lists and article routes share a single complete date-descending inventory during static builds; no placeholder article cards on API failure. Publication date still determines ranking. Category membership, not primary category, controls the Travelogue section.
+- Offline smoke suite passed on 2026-12-30 (17 and 16 static pages, editorial enabled and legacy CMS). Tests cover homepage latest and Travelogue lists, navigation, archive, sitemap, editorial attribution, and one inventory request per build. Local testing used a source snapshot without binary assets; real CMS build and visual QA at desktop/mobile widths remain pending. Existing assets are unchanged.
 
-## Next actions (in order)
-1. Review the foundation pull request; verify CI and preview. Confirm Docker and Nginx behavior, CMS PHP syntax and WordPress admin screen on staging or a backed-up test instance.
-2. Install the new editorial MU plugin on CMS only after review. Verify /editorial-profiles and a published test post's editorial_profile, legacy public API privacy, and no account creation. Remove test content.
-3. Create the approved contributor profile in WordPress; confirm real name, photo rights, public biographical details and attribution. Select the profile on the approved draft. Publish only after editorial review and rebuild.
-4. Check live newsletter, links, sitemap, canonical, contributor schema, HTTP 404 and redirects after deployment.
-5. Resolve remaining audit backlog: verify missing legal pages and policy copy; test newsletter RLS/abuse controls, consent and unsubscribe before campaigns; export existing live MU plugins separately; add category/archive pagination beyond current display limits; review dependencies and performance with measured data. Consider automated rebuilds on publish only with authentication and coalescing.
-6. Long-term: design hotel/stay inventory and activity-provider integrations as separate authenticated services, when the MVP and commercial requirements are clear.
-
-## Validation
-Local verification on 2026-12-30: npm run test:smoke passed both synthetic builds (16 and 15 static pages), including correct byline, profile separation, legacy compatibility, canonical, sitemap and no rendered private email. The full inventory was fetched once per build. Git diff --check passed. Source snapshot used for local testing omitted binary assets; production assets remain untouched. PHP and Docker were not available locally; CI is configured to validate PHP syntax and Nginx routing. Live CMS, production Docker deployment, subscriber writes and actual article publication require separate verification and authorization.
+## Next actions
+1. Review and merge the Travelogue PR; rebuild through Coolify. Verify homepage, responsive navigation, /articles/, /category/travelogue/, article attribution, contributor page and sitemap on the live site. If lists appear stale after future publications, confirm WordPress publication date and that a successful frontend rebuild occurred.
+2. Verify live newsletter, canonical metadata, HTTP 404 and redirects. Review missing legal pages and policy copy; test newsletter RLS/abuse controls, consent and unsubscribe before campaigns; export existing live MU plugins separately; add category/archive pagination beyond current display limits; review dependencies and performance with measured data.
+3. Consider authenticated, coalesced automatic rebuilds on approved publication to avoid stale content. Long-term: design hotel/stay inventory and activity-provider integrations as separate authenticated services when requirements are clear.

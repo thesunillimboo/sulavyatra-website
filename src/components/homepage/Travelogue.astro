@@ -1,0 +1,68 @@
+---
+import Container from "../common/Container.astro";
+import ArticleCard from "../common/ArticleCard.astro";
+import { getAllPosts, getCategoryBySlug, getFeaturedImage, stripHtml, truncateText } from "../../lib/wordpress";
+
+const category = await getCategoryBySlug("travelogue");
+const posts = category
+  ? (await getAllPosts()).filter((post) => post.categories.includes(category.id)).slice(0, 3)
+  : [];
+---
+
+{posts.length > 0 && (
+  <section id="travelogue" class="section travelogue" aria-labelledby="travelogue-heading">
+    <Container>
+      <div class="section-header">
+        <h2 id="travelogue-heading">Travelogue</h2>
+        <p>Real journeys, personal stories and unforgettable moments from across Nepal.</p>
+      </div>
+      <div class:list={["story-grid", { "one-story": posts.length === 1, "two-stories": posts.length === 2 }]}>
+        {posts.map((post) => (
+          <ArticleCard
+            title={stripHtml(post.title.rendered)}
+            category="Travelogue"
+            excerpt={truncateText(stripHtml(post.excerpt.rendered), 140)}
+            image={getFeaturedImage(post)}
+            href={`/${post.slug}`}
+          />
+        ))}
+      </div>
+      <div class="section-action">
+        <a href="/category/travelogue/">Explore all travelogues →</a>
+      </div>
+    </Container>
+  </section>
+)}
+
+<style>
+  .section-header {
+    max-width: 720px;
+    margin: 0 auto 2.5rem;
+    text-align: center;
+  }
+  .section-header h2 {
+    font-size: 2rem;
+    margin-bottom: 1rem;
+  }
+  .section-header p {
+    color: var(--color-text-light);
+  }
+  .story-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 280px), 1fr));
+    gap: 1.5rem;
+    margin-inline: auto;
+  }
+  .one-story { max-width: 560px; }
+  .two-stories { max-width: 850px; }
+  .section-action {
+    margin-top: 2rem;
+    text-align: center;
+  }
+  .section-action a {
+    display: inline-block;
+    color: var(--color-primary);
+    font-weight: 700;
+  }
+  .section-action a:hover { text-decoration: underline; }
+</style>

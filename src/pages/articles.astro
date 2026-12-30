@@ -5,14 +5,14 @@ import MainLayout from "../layouts/MainLayout.astro";
 import Container from "../components/common/Container.astro";
 import ArticleCard from "../components/common/ArticleCard.astro";
 import {
-  getAllPosts,
+  getLatestPosts,
   getFeaturedImage,
   getPrimaryCategory,
   stripHtml,
   truncateText,
 } from "../lib/wordpress";
 
-const posts = await getAllPosts(24);
+const posts = await getLatestPosts(24);
 ---
 
 <MainLayout
@@ -45,7 +45,7 @@ const posts = await getAllPosts(24);
             posts.map((post) => (
               <ArticleCard
                 title={stripHtml(post.title.rendered)}
-                category={getPrimaryCategory(post)}
+                category={stripHtml(getPrimaryCategory(post))}
                 excerpt={truncateText(stripHtml(post.excerpt.rendered), 130)}
                 image={getFeaturedImage(post)}
                 href={`/${post.slug}`}

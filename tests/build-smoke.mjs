@@ -7,14 +7,15 @@ const cats = [
   { id: 4, slug: 'places-to-visit-in-nepal', name: 'Places To Go' },
   { id: 5, slug: 'things-to-do-in-nepal', name: 'Things To Do' },
   { id: 6, slug: 'nepal-travel-essentials', name: 'Travel Essentials' },
+  { id: 9, slug: 'travelogue', name: 'Travelogue' },
   { id: 1, slug: 'uncategorized', name: 'Uncategorized' },
 ];
 const author = { id: 7, slug: 'fixture-editor', name: 'Fixture Editor', description: 'Example editor.', acf: { user_email: 'private@example.invalid' } };
 const guest = { id: 8, slug: 'fixture-contributor', name: 'Fixture Contributor', description: 'Example contributor.', acf: { author_role: 'Guest Writer', rich_author_bio: '<p>Example biography.</p>' } };
-function post(id, slug, profile) {
-  return { id, slug, author: 7, date: '2026-01-01T00:00:00Z', modified: '2026-01-02T00:00:00Z',
+function post(id, slug, profile, categories = [4], date = '2026-01-01T00:00:00Z') {
+  return { id, slug, author: 7, date, modified: date,
     title: { rendered: slug }, excerpt: { rendered: '<p>Example excerpt.</p>' }, content: { rendered: '<h2>Example section</h2><p>Example content.</p>' },
-    categories: [4], featured_media: 0, editorial_profile: profile, _embedded: { author: [author], 'wp:term': [[cats[0]]] } };
+    categories, featured_media: 0, editorial_profile: profile, _embedded: { author: [author], 'wp:term': [categories.map(id => cats.find(cat => cat.id === id))] } };
 }
 let enabled = true;
 let inventoryRequests = 0;
@@ -32,7 +33,8 @@ const server = createServer((req, res) => {
   } else if (route.includes('/seo/')) body = { found: true, seo: { seo_title: 'Fixture title | Sulav Yatra' } };
   else if (route.endsWith('/categories')) body = cats;
   else if (route.endsWith('/posts')) {
-    let posts = [post(1, 'fixture-guest-article', enabled ? guest : null), post(2, 'fixture-staff-article', null)];
+    let posts = [post(2, 'fixture-staff-article', null), post(1, 'fixture-guest-article', enabled ? guest : null, [4, 9], '2026-12-30T00:00:00Z')];
+    posts.sort((a, b) => b.date.localeCompare(a.date));
     if (url.searchParams.has('categories')) posts = posts.filter(p => p.categories.includes(Number(url.searchParams.get('categories'))));
     if (url.searchParams.has('slug')) posts = posts.filter(p => p.slug === url.searchParams.get('slug'));
     const perPage = Number(url.searchParams.get('per_page') || 10);
@@ -75,6 +77,27 @@ try {
   assert.match(sitemap, /contributors\/fixture-contributor\//);
   assert.doesNotMatch(sitemap, /\/search\/|\/category\/uncategorized\//);
   assert.match(await html('category/places-to-visit-in-nepal'), /canonical" href="https:\/\/sulavyatra\.com\/category\/places-to-visit-in-nepal\//);
+  const home = await readFile('dist/index.html', 'utf8');
+  const latest = home.match(/<section[^>]*id="latest-articles"[^>]*>.*?<\/section>/s)?.[0] || '';
+  const travelogue = home.match(/<section[^>]*id="travelogue"[^>]*>.*?<\/section>/s)?.[0] || '';
+  assert.match(latest, /href="\/fixture-guest-article/);
+  assert.ok(latest.indexOf('/fixture-guest-article') < latest.indexOf('/fixture-staff-article'));
+  assert.match(travelogue, /href="\/fixture-guest-article/);
+  assert.doesNotMatch(travelogue, /fixture-staff-article/);
+  assert.match(travelogue, /href="\/category\/travelogue\/"/);
+  for (const name of ['Primary navigation', 'Mobile navigation', 'Footer navigation']) {
+    const nav = home.match(new RegExp(`<nav[^>]*aria-label="${name}"[^>]*>.*?</nav>`, 's'))?.[0] || '';
+    assert.match(nav, /href="\/category\/travelogue\/"/);
+  }
+  const allArticles = await html('articles');
+  assert.match(allArticles, /href="\/fixture-guest-article/);
+  assert.ok(allArticles.indexOf('/fixture-guest-article') < allArticles.indexOf('/fixture-staff-article'));
+  const archive = await html('category/travelogue');
+  assert.match(archive, /1 story/);
+  assert.match(archive, /href="\/fixture-guest-article/);
+  assert.doesNotMatch(archive, /fixture-staff-article/);
+  assert.match(sitemap, /\/category\/travelogue\//);
+  console.log('Travelogue discovery and latest-post order: passed.');
   console.log('Editorial profiles enabled: passed.');
   enabled = false;
   await build();
@@ -84,6 +107,7 @@ try {
   await assert.rejects(access('dist/contributors/fixture-contributor/index.html'));
   assert.match(await html('author/fixture-editor'), /fixture-guest-article/);
   console.log('Legacy CMS compatibility: passed.');
+  assert.equal(inventoryRequests, 2, 'One complete post inventory request per build');
   console.log(`Post inventory requests across both builds: ${inventoryRequests}`);
 } finally {
   server.close();
