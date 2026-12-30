@@ -26,3 +26,12 @@ jobs:
           test "$(curl -s -o /tmp/sy404 -w '%{http_code}' http://127.0.0.1:8080/nonexistent-route)" = 404
           grep -q 'Lost somewhere' /tmp/sy404
           test "$(curl -s -o /dev/null -w '%{http_code}' http://127.0.0.1:8080/things-to-do-in-nepal)" = 301
+          # Simulate Coolify's HTTPS-terminating reverse proxy and check Location exactly.
+          check_redirect() {
+            test "$(curl -sS -o /dev/null -D - -H 'Host: sulavyatra.com' -H 'X-Forwarded-Proto: https' "http://127.0.0.1:8080$1" | tr -d '\r' | sed -n 's/^[Ll]ocation: //p')" = "$2"
+          }
+          check_redirect '/search?q=Langtang' '/search/?q=Langtang'
+          check_redirect '/category/travelogue' '/category/travelogue/'
+          check_redirect '/things-to-do-in-nepal?q=Langtang' '/category/things-to-do-in-nepal/?q=Langtang'
+          check_redirect '/travel-partners' '/partner/'
+          test "$(curl -sS -o /dev/null -w '%{http_code}' 'http://127.0.0.1:8080/search/?q=Langtang')" = 200

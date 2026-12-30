@@ -5,6 +5,7 @@
 - Build pack: Dockerfile, path /Dockerfile, base directory repository root, exposed port 80. Node 22 builder runs npm ci and npm run build; Nginx serves dist. Do not use npm run preview for production.
 - Build-time environment: PUBLIC_WORDPRESS_URL (optional), PUBLIC_SUPABASE_URL, PUBLIC_SUPABASE_PUBLISHABLE_KEY. Set as build variables, not merely runtime variables. Values are public client configuration, never a service-role key. Keep .env local; .env.example is placeholders.
 - Validate npm run test:smoke and review changes before merging. Rebuild after publishing WP content; static pages won't update otherwise. Check homepage, article and category, contributor, search, newsletter with an agreed test email, sitemap, robots, and real 404. Verify old URLs redirect 301 and no CMS canonical leaks.
+- Coolify terminates HTTPS; Nginx listens on internal HTTP port 80. Keep `absolute_redirect off;` in nginx.conf so trailing-slash and legacy redirects retain the visitor's secure origin. Search forms and links should use `/search/` directly. After redeployment, `curl -I 'https://sulavyatra.com/search?q=Langtang'` should report a relative or HTTPS Location, never HTTP. The slash URL should return 200.
 - Rollback: in Coolify choose the last successful deployment/commit. Revert a faulty merged change by PR if necessary. Do not delete the current working container or restart the entire droplet just to retry a build.
 
 ## WordPress MU plugin (separate installation)
