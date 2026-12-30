@@ -30,7 +30,8 @@ const pageHeading = category.category_heading || category.name;
 
 const pageDescription = stripHtml(category.description || '') || `Explore ${category.name} travel guides on Sulav Yatra.`;
 const pageDescriptionHtml = category.description || `<p>${pageDescription}</p>`;
-const guideCountText = `${posts.length} ${posts.length === 1 ? 'guide' : 'guides'}`;
+const itemLabel = slug === 'travelogue' ? (posts.length === 1 ? 'story' : 'stories') : (posts.length === 1 ? 'guide' : 'guides');
+const guideCountText = `${posts.length} ${itemLabel}`;
 
 const fallbackSeoTitle = `${category.name} in Nepal`;
 const fallbackSeoDescription = `Explore ${category.name.toLowerCase()} in Nepal with practical travel guides, local insights, and helpful ideas from Sulav Yatra.`;
@@ -68,8 +69,8 @@ const ogImage = category.seo?.facebook_image || undefined;
       <div class="grid">
         {posts.map(post => (
           <ArticleCard
-            title={post.title.rendered}
-            category={getPrimaryCategory(post)}
+            title={stripHtml(post.title.rendered)}
+            category={slug === "travelogue" ? "Travelogue" : getPrimaryCategory(post)}
             href={`/${post.slug}`}
             excerpt={truncateText(stripHtml(post.excerpt.rendered), 140)}
             image={getFeaturedImage(post)}

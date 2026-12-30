@@ -5,15 +5,8 @@ const WORDPRESS_API = `${WORDPRESS_URL}/wp-json/wp/v2`;
 const SULAV_YATRA_API = `${WORDPRESS_URL}/wp-json/sulav-yatra/v1`;
 
 export async function getLatestPosts(limit = 4): Promise<WordPressPost[]> {
-  const response = await fetch(
-    `${WORDPRESS_API}/posts?per_page=${limit}&orderby=date&order=desc&_embed`,
-  );
-
-  if (!response.ok) {
-    throw new Error("Failed to fetch latest WordPress posts");
-  }
-
-  return response.json();
+  // Share the same publication-date inventory used by article and profile routes.
+  return (await getAllPosts()).slice(0, Math.max(0, limit));
 }
 
 let inventory: Promise<WordPressPost[]> | undefined;

@@ -20,6 +20,7 @@ import Container from "../common/Container.astro";
         <a href="/category/places-to-visit-in-nepal">Places To Go</a>
         <a href="/category/things-to-do-in-nepal">Things To Do</a>
         <a href="/category/nepal-travel-essentials">Travel Essentials</a>
+        <a href="/category/travelogue/">Travelogue</a>
         <a href="/articles">Articles</a>
         <a href="/contribute">Contribute</a>
         <a href="/partner">Partners</a>
@@ -91,6 +92,7 @@ import Container from "../common/Container.astro";
         <a href="/category/places-to-visit-in-nepal/">Places To Go</a>
         <a href="/category/things-to-do-in-nepal/">Things To Do</a>
         <a href="/category/nepal-travel-essentials/">Travel Essentials</a>
+        <a href="/category/travelogue/">Travelogue</a>
         <a href="/articles">Articles</a>
         <a href="/search" class="mobile-search-link">Search Articles</a>
         <a href="/contribute">Become a Contributor</a>
@@ -133,7 +135,7 @@ import Container from "../common/Container.astro";
     align-items: center;
     justify-content: space-between;
     min-height: 72px;
-    gap: 2rem;
+    gap: clamp(1rem, 1.5vw, 2rem);
   }
 
   .site-logo {
@@ -152,11 +154,12 @@ import Container from "../common/Container.astro";
     display: flex;
     align-items: center;
     justify-content: center;
-    gap: 1.25rem;
+    gap: clamp(0.65rem, 1.15vw, 1.25rem);
     flex: 1;
   }
 
   .site-nav a {
+    white-space: nowrap;
     color: var(--color-text-light);
     font-size: 0.92rem;
     font-weight: 600;
@@ -238,10 +241,6 @@ import Container from "../common/Container.astro";
     background: white;
   }
 
-  .mobile-menu.is-open {
-    display: block;
-  }
-
   .mobile-nav {
     display: grid;
     gap: 0.25rem;
@@ -286,7 +285,11 @@ import Container from "../common/Container.astro";
     color: var(--color-primary);
   }
 
-  @media (max-width: 900px) {
+  @media (max-width: 1180px) {
+    .mobile-menu.is-open {
+      display: block;
+    }
+
     .header-inner {
       min-height: 64px;
     }
