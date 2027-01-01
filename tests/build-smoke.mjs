@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import { searchArticles } from '../src/lib/search.mjs';
 import { createServer } from 'node:http';
 import { spawn } from 'node:child_process';
 import { readFile, access } from 'node:fs/promises';
@@ -80,10 +81,20 @@ try {
   assert.doesNotMatch(search, /\.innerHTML\s*=/);
   assert.match(search, /action="\/search\/"/);
   assert.doesNotMatch(search, /href="\/search\?/);
+  const index = JSON.parse(await readFile('dist/search-index.json', 'utf8'));
+  assert.deepEqual(index.map(post => post.slug), ['fixture-guest-article', 'fixture-staff-article']);
+  assert.deepEqual(searchArticles(index, 'Travelogue').map(post => post.slug), ['fixture-guest-article']);
+  assert.equal(searchArticles(index, 'example content').length, 2);
+  assert.equal(searchArticles(index, 'unpublished nonexistent').length, 0);
+  assert.equal(searchArticles(index, ' ').length, 0);
+  for (const entry of index) await access(`dist/${entry.slug}/index.html`);
+  assert.doesNotMatch(JSON.stringify(index), /private@example\.invalid|editorial_profile|_embedded/);
+  assert.doesNotMatch(search, /wp-json\/wp\/v2\/posts\?search/);
   const notFound = await readFile('dist/404.html', 'utf8');
   assert.match(notFound, /noindex, follow/);
   assert.match(notFound, /action="\/search\/"/);
   const sitemap = await readFile('dist/sitemap-0.xml', 'utf8');
+  assert.doesNotMatch(sitemap, /search-index\.json/);
   assert.match(sitemap, /contributors\/fixture-contributor\//);
   assert.match(sitemap, /contributors\/fixture-new-contributor\//);
   assert.doesNotMatch(sitemap, /\/search\/|\/category\/uncategorized\//);

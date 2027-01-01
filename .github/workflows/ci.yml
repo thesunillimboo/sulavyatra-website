@@ -19,11 +19,13 @@ jobs:
       - run: npm run test:smoke
       - run: php -l wordpress/mu-plugins/sulav-yatra-editorial.php
       - run: php tests/editorial-permalink.php
+      - run: php -l wordpress/mu-plugins/sulav-yatra-publishing.php
+      - run: php tests/publishing.php
       - name: Test Nginx routing
         run: |
           docker run -d --rm --name sulav-nginx -p 127.0.0.1:8080:80 -v "$PWD/dist:/usr/share/nginx/html:ro" -v "$PWD/nginx.conf:/etc/nginx/conf.d/default.conf:ro" nginx:alpine
           trap 'docker stop sulav-nginx' EXIT
-          curl --retry 10 --retry-connrefused --retry-delay 1 -fsS http://127.0.0.1:8080/ >/dev/null
+          curl --retry 10 --retry-all-errors --retry-delay 1 --max-time 5 -fsS http://127.0.0.1:8080/ >/dev/null || { docker logs sulav-nginx; exit 1; }
           test "$(curl -s -o /tmp/sy404 -w '%{http_code}' http://127.0.0.1:8080/nonexistent-route)" = 404
           grep -q 'Lost somewhere' /tmp/sy404
           test "$(curl -s -o /dev/null -w '%{http_code}' http://127.0.0.1:8080/things-to-do-in-nepal)" = 301
@@ -36,3 +38,4 @@ jobs:
           check_redirect '/things-to-do-in-nepal?q=Langtang' '/category/things-to-do-in-nepal/?q=Langtang'
           check_redirect '/travel-partners' '/partner/'
           test "$(curl -sS -o /dev/null -w '%{http_code}' 'http://127.0.0.1:8080/search/?q=Langtang')" = 200
+          curl -fsS http://127.0.0.1:8080/search-index.json | grep -q 'fixture-guest-article'

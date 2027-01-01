@@ -1,7 +1,6 @@
 ---
 import MainLayout from "../layouts/MainLayout.astro";
 import Container from "../components/common/Container.astro";
-import { WORDPRESS_URL } from "../lib/config";
 ---
 
 <MainLayout
@@ -447,43 +446,15 @@ import { WORDPRESS_URL } from "../lib/config";
   }
 </style>
 
-<script define:vars={{ WORDPRESS_URL }}>
-  const input = document.querySelector('[data-search-input]');
+<script>
+  import { searchArticles } from "../lib/search.mjs";
+  const input = document.querySelector<HTMLInputElement>('[data-search-input]');
   const count = document.querySelector('[data-results-count]');
   const grid = document.querySelector('[data-results-grid]');
   const emptyState = document.querySelector('[data-empty-state]');
 
   const params = new URLSearchParams(window.location.search);
   const query = (params.get('q') || '').trim().slice(0, 200);
-
-  function stripHtml(html) {
-    return html
-      .replace(/<[^>]*>/g, '')
-      .replace(/&hellip;/g, '...')
-      .replace(/&#8230;/g, '...')
-      .replace(/&amp;/g, '&')
-      .replace(/&nbsp;/g, ' ')
-      .replace(/\[\.\.\.\]/g, '')
-      .replace(/\s+/g, ' ')
-      .trim();
-  }
-
-  function truncateText(text, length = 120) {
-    if (text.length <= length) return text;
-    return text.substring(0, length).trim() + '...';
-  }
-
-  function getFeaturedImage(post) {
-    const media = post._embedded?.['wp:featuredmedia']?.[0];
-
-    return (
-      media?.media_details?.sizes?.large?.source_url ||
-      media?.media_details?.sizes?.medium_large?.source_url ||
-      media?.media_details?.sizes?.medium?.source_url ||
-      media?.source_url ||
-      ''
-    );
-  }
 
   function getAstroUrl(post) {
     const slug = String(post.slug || '');
@@ -497,13 +468,6 @@ import { WORDPRESS_URL } from "../lib/config";
     } catch {
       return '';
     }
-  }
-
-  function getPrimaryCategory(post) {
-    const terms = post._embedded?.['wp:term']?.[0] || [];
-    const primary = terms[0];
-
-    return primary?.name || 'Search Result';
   }
 
   function element(tag, className, text) {
@@ -520,9 +484,9 @@ import { WORDPRESS_URL } from "../lib/config";
   }
 
   function renderCard(post) {
-    const title = stripHtml(post.title?.rendered || '');
-    const excerpt = truncateText(stripHtml(post.excerpt?.rendered || ''), 120);
-    const image = safeImageUrl(getFeaturedImage(post));
+    const title = post.title;
+    const excerpt = post.excerpt;
+    const image = safeImageUrl(post.image);
     const url = getAstroUrl(post);
     const article = element('article', 'search-card');
     if (image) {
@@ -538,7 +502,7 @@ import { WORDPRESS_URL } from "../lib/config";
     const heading = element('h2');
     heading.append(link(url, title));
     content.append(
-      element('span', 'search-category', getPrimaryCategory(post)),
+      element('span', 'search-category', post.category),
       heading,
       element('p', '', excerpt),
       link(url, 'Read More →', 'read-more')
@@ -564,21 +528,17 @@ import { WORDPRESS_URL } from "../lib/config";
     if (count) count.textContent = `Searching for "${query}"...`;
 
     try {
-      const response = await fetch(
-  `${WORDPRESS_URL}/wp-json/wp/v2/posts?search=${encodeURIComponent(query)}&per_page=12&_embed`,
-);
-
-      if (!response.ok) {
-        throw new Error('Search request failed');
-      }
-
-      const posts = await response.json();
-
-      if (!Array.isArray(posts)) throw new Error('Invalid search response');
+      const response = await fetch('/search-index.json');
+      if (!response.ok) throw new Error('Search index unavailable');
+      const index = await response.json();
+      if (!Array.isArray(index)) throw new Error('Invalid search index');
+      const matches = searchArticles(index, query);
+      const posts = matches.slice(0, 12);
       if (count) {
         count.replaceChildren(
-          document.createTextNode(`${posts.length} result(s) found for `),
-          element('strong', '', `"${query}"`)
+          document.createTextNode(`${matches.length} result(s) found for `),
+          element('strong', '', `"${query}"`),
+          ...(matches.length > posts.length ? [document.createTextNode(" — showing the first 12")] : [])
         );
       }
 

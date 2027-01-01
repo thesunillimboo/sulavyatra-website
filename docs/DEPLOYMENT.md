@@ -20,3 +20,16 @@ The existing live WordPress plugins must be exported and reviewed separately bef
 
 ## Incidents
 Previous Nixpacks deployment failed at Nix dependency downloads/timeouts, before application compilation. The committed Dockerfile avoids that path. If all sites go down, inspect server memory, disk, container health and recent logs before issuing disruptive commands. Upgrade based on measured limits, not a single CPU spike. Keep production services running whenever possible.
+
+## Manual publishing panel — separate CMS setup
+
+After the frontend PR is merged and its checks pass, deploy the frontend and separately install the new **wordpress/mu-plugins/sulav-yatra-publishing.php** (do not replace either existing API plugin or the editorial plugin). Backup the CMS database and MU plugins; lint the file before moving it into place. The panel uses ordinary non-autoloaded WordPress options; no table migration or scheduled job is needed.
+
+Configure these **runtime environment variables on the WordPress/CMS container**, not on Astro; alternatively define the same names as constants in the CMS's server-side wp-config.php:
+- `SULAV_YATRA_COOLIFY_API_URL`: the trusted HTTPS Coolify API base ending in `/api/v1` (for Sunil's self-hosted dashboard, `https://snl.nepalifx.com/api/v1`).
+- `SULAV_YATRA_COOLIFY_APP_UUID`: the UUID of the **Astro frontend application**, copied from its Coolify deployment webhook/settings, not the WordPress service.
+- `SULAV_YATRA_COOLIFY_TOKEN`: a dedicated Coolify bearer token with only required **read** and **deploy** permissions. Do not paste the token into chat, GitHub, frontend env, URLs, logs, or the WordPress database. Limit the token's team/resource scope and API IP allowlist if supported; a team-wide deploy token can affect other resources. If you cannot limit the token sufficiently, review that risk before enabling the integration.
+
+Enable API access in Coolify if needed. Verify the installed Coolify version supports POST deployment requests, the application deployment list and deployment lookup using the [Coolify API docs](https://coolify.io/docs/api/endpoints/deployments/deploy-by-tag-or-uuid). The plugin deliberately fails closed when API responses are uncertain; it does not automatically fall back to GET or retry a mutating request. A preflight read can be tested independently with the token securely supplied in the CMS environment. Never print the token.
+
+Before activating on production: PHP lint, run the PHP mock test, validate the panel on staging with a staging app/token, confirm a non-admin cannot use it, verify publish/refresh/failure/recovery, and confirm one forced build changes the public site even without a Git commit. Reserve a quiet deployment window on the shared droplet. For rollback, remove only the publishing MU plugin from the active directory and revoke its dedicated token; keep existing CMS/frontend services and pending option records intact.
