@@ -22,7 +22,7 @@ Last updated: 2027-01-01.
 
 ## Manual website publishing (implementation for review)
 - Added a standalone publishing MU plugin with an administrator-only dashboard, immutable pending-change records, forced Coolify rebuild, deployment status and fail-closed recovery. No automatic deployment or credentials in Git. The static search index shares the article inventory and no longer searches live CMS content.
-- Offline Astro smoke tests passed in both editorial and legacy modes with static search, route consistency and one inventory request per build. Local source snapshot does not include binary assets. PHP lint/mock tests are configured in CI; PHP and live Coolify/staging CMS are not available in this workspace. A real deployment and separate CMS installation/configuration are still required.
+- Offline Astro smoke tests passed in both editorial and legacy modes with static search, route consistency and one inventory request per build. Local source snapshot does not include binary assets. GitHub CI passed PHP lint and publishing state-machine mock tests. The Nginx readiness probe encountered a connection reset during startup; added bounded retry for transient startup errors plus a static index HTTP check. Live Coolify/staging CMS remain untested. A real deployment and separate CMS installation/configuration are still required.
 - First review and merge the PR; deploy Astro and validate search. Then configure a scoped CMS-side Coolify API token, separately install the linted publishing MU plugin, and verify a controlled forced content build. Do not enable automatic deployment for CMS changes.
 
 ## Next actions
